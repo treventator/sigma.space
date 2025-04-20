@@ -1,0 +1,158 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --------------------
+// User (ผู้ใช้)
+// --------------------
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  thaiFirstName String   // ชื่อจริง (ภาษาไทย)
+  thaiLastName  String   // นามสกุล (ภาษาไทย)
+  profile       String?  // โปรไฟล์ (optional, ภาษาไทย)
+  roles         String   // บทบาท (comma-separated, ภาษาไทย)
+  otp           String?  // รหัส OTP สำหรับการยืนยันตัวตน/รีเซ็ตรหัสผ่าน
+  otpExpiry     DateTime? // วันหมดอายุของ OTP
+  verified      Boolean @default(false) // สถานะการยืนยันตัวตน
+  profileImage  String?  // URL ของรูปโปรไฟล์
+  resetPasswordToken String? // Token สำหรับรีเซ็ตรหัสผ่าน
+  resetPasswordExpiry DateTime? // วันหมดอายุของ Token รีเซ็ตรหัสผ่าน
+  phoneNumber   String?  // เบอร์โทรศัพท์
+  address       String?  // ที่อยู่
+  bio           String?  // ข้อมูลเพิ่มเติมเกี่ยวกับผู้ใช้
+  goals         Goal[]
+  habits        Habit[]
+  financeEntries FinanceEntry[]
+  communityPosts CommunityPost[]
+  challenges    ChallengeProgress[]
+  mentorshipsAsMentor Mentorship[] @relation("Mentor")
+  mentorshipsAsMentee Mentorship[] @relation("Mentee")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// --------------------
+// Goal (เป้าหมาย)
+// --------------------
+model Goal {
+  id          String   @id @default(uuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  type        String   // ประเภท: ฟิตเนส, การเงิน, พัฒนาตนเอง (fitness, finance, self-development)
+  title       String   // ชื่อเป้าหมาย (ภาษาไทย)
+  description String   // รายละเอียด (ภาษาไทย)
+  habits      Habit[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// --------------------
+// Habit (นิสัย)
+// --------------------
+model Habit {
+  id          String   @id @default(uuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  goal        Goal?    @relation(fields: [goalId], references: [id])
+  goalId      String?
+  name        String   // ชื่อนิสัย (ภาษาไทย)
+  description String   // รายละเอียด (ภาษาไทย)
+  streak      Int      // จำนวนวันที่ทำต่อเนื่อง
+  reminder    String?  // การแจ้งเตือน (ภาษาไทย)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// --------------------
+// FinanceEntry (บันทึกการเงิน)
+// --------------------
+model FinanceEntry {
+  id          String   @id @default(uuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  type        String   // ประเภท: ออม, ลงทุน (savings, investments)
+  amount      Float    // จำนวนเงิน
+  metric      String   // ตัวชี้วัด (ภาษาไทย)
+  note        String?  // หมายเหตุ (ภาษาไทย)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// --------------------
+// CommunityPost (โพสต์ชุมชน)
+// --------------------
+model CommunityPost {
+  id          String   @id @default(uuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  content     String   // เนื้อหา (ภาษาไทย)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// --------------------
+// Resource (ทรัพยากร)
+// --------------------
+model Resource {
+  id          String   @id @default(uuid())
+  type        String   // ประเภท: e-book, บทความ, วิดีโอ
+  title       String   // ชื่อเรื่อง (ภาษาไทย)
+  description String   // รายละเอียด (ภาษาไทย)
+  url         String   // ลิงก์
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// --------------------
+// Challenge (ความท้าทาย)
+// --------------------
+model Challenge {
+  id          String   @id @default(uuid())
+  name        String   // ชื่อความท้าทาย (ภาษาไทย)
+  description String   // รายละเอียด (ภาษาไทย)
+  badge       String   // ตรา/เหรียญ (ภาษาไทย)
+  progresses  ChallengeProgress[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ChallengeProgress {
+  id          String    @id @default(uuid())
+  user        User      @relation(fields: [userId], references: [id])
+  userId      String
+  challenge   Challenge @relation(fields: [challengeId], references: [id])
+  challengeId String
+  progress    Int       // ความคืบหน้า (เช่น เปอร์เซ็นต์)
+  completed   Boolean   // เสร็จสิ้นหรือไม่
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// --------------------
+// Mentorship (การให้คำปรึกษา)
+// --------------------
+model Mentorship {
+  id          String   @id @default(uuid())
+  mentor      User     @relation("Mentor", fields: [mentorId], references: [id])
+  mentorId    String
+  mentee      User     @relation("Mentee", fields: [menteeId], references: [id])
+  menteeId    String
+  expertise   String   // ความเชี่ยวชาญ (ภาษาไทย)
+  goal        String   // เป้าหมาย (ภาษาไทย)
+  startedAt   DateTime @default(now())
+  endedAt     DateTime?
+}
