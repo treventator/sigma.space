@@ -611,3 +611,49 @@ exports.updateUserRole = async (req, res) => {
     return res.status(500).json({ message: 'เกิดข้อผิดพลาดในการอัปเดตบทบาทผู้ใช้' });
   }
 };
+
+/**
+ * ดึงข้อมูลรางวัลและคะแนนสะสมของผู้ใช้
+ */
+exports.getRewards = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    
+    // ดึงข้อมูลคะแนนสะสมของผู้ใช้
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { rewardPoints: true }
+    });
+    
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'ไม่พบผู้ใช้'
+      });
+    }
+    
+    // ดึงประวัติรางวัลทั้งหมดของผู้ใช้ ทั้งจาก goals, challenges และอื่นๆ
+    const rewardHistory = await prisma.rewardHistory.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' }
+    });
+    
+    return res.status(200).json({
+      success: true,
+      message: 'ดึงข้อมูลรางวัลสำเร็จ',
+      data: {
+        totalRewards: user.rewardPoints,
+        rewardHistory
+      }
+    });
+  } catch (error) {
+    console.error('Error getting rewards:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'เกิดข้อผิดพลาดในการดึงข้อมูลรางวัล',
+      error: error.message
+    });
+  }
+};
+
+module.exports = exports;

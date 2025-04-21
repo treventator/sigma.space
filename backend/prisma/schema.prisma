@@ -34,6 +34,7 @@ model User {
   phoneNumber   String?  // เบอร์โทรศัพท์
   address       String?  // ที่อยู่
   bio           String?  // ข้อมูลเพิ่มเติมเกี่ยวกับผู้ใช้
+  rewardPoints  Int     @default(0) // คะแนนสะสมทั้งหมด
   goals         Goal[]
   habits        Habit[]
   financeEntries FinanceEntry[]
@@ -41,6 +42,7 @@ model User {
   challenges    ChallengeProgress[]
   mentorshipsAsMentor Mentorship[] @relation("Mentor")
   mentorshipsAsMentee Mentorship[] @relation("Mentee")
+  rewardHistory RewardHistory[] // ประวัติการได้รับ/ใช้รางวัล
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -55,6 +57,10 @@ model Goal {
   type        String   // ประเภท: ฟิตเนส, การเงิน, พัฒนาตนเอง (fitness, finance, self-development)
   title       String   // ชื่อเป้าหมาย (ภาษาไทย)
   description String   // รายละเอียด (ภาษาไทย)
+  rewards     Int      @default(0) // คะแนนรางวัลที่จะได้รับเมื่อสำเร็จ
+  completed   Boolean  @default(false) // สถานะว่าสำเร็จหรือยัง
+  progress    Int      @default(0) // ความคืบหน้าเป็นเปอร์เซ็นต์ (0-100)
+  targetDate  DateTime? // วันเป้าหมายที่ต้องการให้เสร็จ
   habits      Habit[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -125,6 +131,7 @@ model Challenge {
   name        String   // ชื่อความท้าทาย (ภาษาไทย)
   description String   // รายละเอียด (ภาษาไทย)
   badge       String   // ตรา/เหรียญ (ภาษาไทย)
+  rewards     Int      @default(0) // คะแนนรางวัลที่จะได้รับเมื่อสำเร็จ
   progresses  ChallengeProgress[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -155,4 +162,19 @@ model Mentorship {
   goal        String   // เป้าหมาย (ภาษาไทย)
   startedAt   DateTime @default(now())
   endedAt     DateTime?
+}
+
+// --------------------
+// RewardHistory (ประวัติการได้รับ/ใช้รางวัล)
+// --------------------
+model RewardHistory {
+  id          String   @id @default(uuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  points      Int      // จำนวนคะแนน (บวกคือได้รับ, ลบคือใช้ไป)
+  source      String   // แหล่งที่มา: 'GOAL', 'CHALLENGE', 'REDEEM'
+  sourceId    String?  // ID ของแหล่งที่มา (เช่น ID ของเป้าหมาย)
+  description String   // รายละเอียด (ภาษาไทย)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

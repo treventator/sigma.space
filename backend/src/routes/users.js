@@ -48,6 +48,9 @@ router.put('/profile/:userId', authMiddleware.authenticate, authMiddleware.check
 router.post('/profile/:userId/image', authMiddleware.authenticate, authMiddleware.checkSessionTimeout, upload.single('profileImage'), usersController.uploadProfileImage);
 router.post('/change-password', authMiddleware.authenticate, authMiddleware.checkSessionTimeout, usersController.changePassword);
 
+// Route สำหรับดูข้อมูลรางวัล (Protected routes)
+router.get('/rewards', authMiddleware.authenticate, authMiddleware.checkSessionTimeout, usersController.getRewards);
+
 // Routes สำหรับผู้ดูแลระบบ (Admin routes ที่ใช้ session timeout)
 router.get('/admin/users', authMiddleware.authenticate, authMiddleware.checkSessionTimeout, authMiddleware.isAdmin, usersController.getAllUsers);
 router.put('/admin/users/:userId/role', authMiddleware.authenticate, authMiddleware.checkSessionTimeout, authMiddleware.isAdmin, usersController.updateUserRole);
