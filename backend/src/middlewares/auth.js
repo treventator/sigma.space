@@ -7,12 +7,12 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 
-// กำหนดค่า session timeout (1 นาที)
-const SESSION_IDLE_TIMEOUT = 60 * 1000; // 1 นาทีในหน่วย milliseconds
+// กำหนดค่า session timeout (15 นาที)
+const SESSION_IDLE_TIMEOUT = 15 * 60 * 1000; // 15 นาทีในหน่วย milliseconds
 
 /**
  * Middleware ตรวจสอบการหมดเวลาของ Session
- * ใช้กับ route ที่ต้องมีการล็อกเอาท์อัตโนมัติเมื่อไม่มีการใช้งาน 1 นาที
+ * ใช้กับ route ที่ต้องมีการล็อกเอาท์อัตโนมัติเมื่อไม่มีการใช้งาน 15 นาที
  */
 exports.checkSessionTimeout = (req, res, next) => {
   // ตรวจสอบว่ามี session หรือไม่
@@ -33,7 +33,7 @@ exports.checkSessionTimeout = (req, res, next) => {
       }
     });
     return res.status(401).json({ 
-      message: 'เซสชันหมดอายุเนื่องจากไม่มีการใช้งานเกิน 1 นาที กรุณาเข้าสู่ระบบใหม่',
+      message: 'เซสชันหมดอายุเนื่องจากไม่มีการใช้งานเกิน 15 นาที กรุณาเข้าสู่ระบบใหม่',
       code: 'SESSION_TIMEOUT'
     });
   }

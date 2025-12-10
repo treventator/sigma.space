@@ -230,10 +230,11 @@ exports.signin = async (req, res) => {
       user: {
         id: user.id,
         email: user.email,
-        firstName: user.thaiFirstName,
-        lastName: user.thaiLastName,
+        thaiFirstName: user.thaiFirstName,
+        thaiLastName: user.thaiLastName,
         roles: user.roles,
         profileImage: user.profileImage,
+        points: user.points,
         isSuperAdmin
       }
     });
@@ -243,36 +244,55 @@ exports.signin = async (req, res) => {
   }
 };
 
+// @desc    Get user profile by ID
+// @route   GET /api/users/profile/:userId
+// @access  Private (Requires authentication and session check)
 exports.getProfile = async (req, res) => {
   try {
-    const { userId } = req.params;
+    const { userId } = req.params; // Get userId from params
+    const requestingUserId = req.user.id; // Get userId from authenticated user
+
+    // Users can only view their own profile, unless they are an admin (implement admin check if needed)
+    if (userId !== requestingUserId /* && !req.user.isAdmin */) { 
+      return res.status(403).json({ message: 'คุณไม่มีสิทธิ์ดูโปรไฟล์นี้' });
+    }
     
     const user = await prisma.user.findUnique({ 
       where: { id: userId },
+      // Select fields to return - DO NOT return password, otp, tokens
       select: {
-        id: true,
-        email: true,
-        thaiFirstName: true,
-        thaiLastName: true,
-        profile: true,
-        roles: true,
-        profileImage: true,
-        phoneNumber: true,
-        address: true,
-        bio: true,
-        createdAt: true,
-        updatedAt: true
+          id: true,
+          email: true,
+          thaiFirstName: true,
+          thaiLastName: true,
+          profile: true,
+          roles: true,
+          verified: true,
+          profileImage: true,
+          phoneNumber: true,
+          address: true,
+          bio: true,
+          points: true, // Include user points
+          createdAt: true,
+          updatedAt: true
+          // Consider adding counts or brief summaries of related data if needed
+          // e.g., _count: { select: { goals: true, habits: true } } 
       }
     });
-    
+
     if (!user) {
-      return res.status(404).json({ message: 'ไม่พบผู้ใช้' });
+      return res.status(404).json({ message: 'ไม่พบผู้ใช้งาน' });
     }
-    
-    return res.status(200).json(user);
+
+    res.status(200).json({ 
+      success: true, 
+      message: 'ข้อมูลโปรไฟล์', 
+      data: user 
+    });
+
   } catch (error) {
-    console.error('Get profile error:', error);
-    return res.status(500).json({ message: 'เกิดข้อผิดพลาดในการดึงข้อมูลโปรไฟล์' });
+    console.error('Get Profile error:', error);
+    res.status(500).json({ message: 'เกิดข้อผิดพลาดในการดึงข้อมูลโปรไฟล์' });
   }
 };
 

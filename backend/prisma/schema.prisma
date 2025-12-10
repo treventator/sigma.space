@@ -34,7 +34,7 @@ model User {
   phoneNumber   String?  // เบอร์โทรศัพท์
   address       String?  // ที่อยู่
   bio           String?  // ข้อมูลเพิ่มเติมเกี่ยวกับผู้ใช้
-  rewardPoints  Int     @default(0) // คะแนนสะสมทั้งหมด
+  points        Int      @default(0) // คะแนนสะสม (เปลี่ยนชื่อจาก rewardPoints)
   goals         Goal[]
   habits        Habit[]
   financeEntries FinanceEntry[]
@@ -43,6 +43,7 @@ model User {
   mentorshipsAsMentor Mentorship[] @relation("Mentor")
   mentorshipsAsMentee Mentorship[] @relation("Mentee")
   rewardHistory RewardHistory[] // ประวัติการได้รับ/ใช้รางวัล
+  ideas         Idea[] // ไอเดียที่ผู้ใช้สร้าง
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -51,36 +52,84 @@ model User {
 // Goal (เป้าหมาย)
 // --------------------
 model Goal {
-  id          String   @id @default(uuid())
-  user        User     @relation(fields: [userId], references: [id])
-  userId      String
-  type        String   // ประเภท: ฟิตเนส, การเงิน, พัฒนาตนเอง (fitness, finance, self-development)
-  title       String   // ชื่อเป้าหมาย (ภาษาไทย)
-  description String   // รายละเอียด (ภาษาไทย)
-  rewards     Int      @default(0) // คะแนนรางวัลที่จะได้รับเมื่อสำเร็จ
-  completed   Boolean  @default(false) // สถานะว่าสำเร็จหรือยัง
-  progress    Int      @default(0) // ความคืบหน้าเป็นเปอร์เซ็นต์ (0-100)
-  targetDate  DateTime? // วันเป้าหมายที่ต้องการให้เสร็จ
-  habits      Habit[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              String    @id @default(uuid())
+  user            User      @relation(fields: [userId], references: [id])
+  userId          String
+  type            String    // ประเภท: ฟิตเนส, การเงิน, พัฒนาตนเอง (fitness, finance, self-development, etc.)
+  title           String    // ชื่อเป้าหมาย (ภาษาไทย)
+  description     String    // รายละเอียด (ภาษาไทย)
+  rewardPoints    Int       @default(0) // คะแนนรางวัลที่จะได้รับเมื่อสำเร็จ (เปลี่ยนชื่อจาก rewards)
+  completed       Boolean   @default(false) // สถานะว่าสำเร็จหรือยัง
+  progress        Int       @default(0) // ความคืบหน้าเป็นเปอร์เซ็นต์ (0-100)
+  targetDate      DateTime? // วันเป้าหมายที่ต้องการให้เสร็จ (legacy, อาจจะใช้ deadline แทน)
+  deadline        DateTime? // กำหนดส่ง (ใหม่)
+  accomplished    Boolean   @default(false) // สถานะว่าบรรลุเป้าหมายหรือยัง (ใหม่)
+  accomplishedAt  DateTime? // วันที่บรรลุเป้าหมาย (ใหม่)
+  inChallenge     Boolean   @default(false) // เป้าหมายนี้เป็นส่วนหนึ่งของ Challenge หรือไม่ (เพิ่ม)
+
+  habits          Habit[]   // Implicit many-to-many relationship
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 }
 
 // --------------------
 // Habit (นิสัย)
 // --------------------
+
+enum HabitFrequency {
+  daily
+  weekdays
+  weekends
+  weekly
+  monthly
+}
+
 model Habit {
-  id          String   @id @default(uuid())
-  user        User     @relation(fields: [userId], references: [id])
-  userId      String
-  goal        Goal?    @relation(fields: [goalId], references: [id])
-  goalId      String?
-  name        String   // ชื่อนิสัย (ภาษาไทย)
-  description String   // รายละเอียด (ภาษาไทย)
-  streak      Int      // จำนวนวันที่ทำต่อเนื่อง
-  reminder    String?  // การแจ้งเตือน (ภาษาไทย)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String    @id @default(uuid())
+  user          User      @relation(fields: [userId], references: [id])
+  userId        String
+  title         String    // ชื่อนิสัย (เปลี่ยนจาก name)
+  type          String    // ประเภท: fitness, health, learning, etc. (เพิ่ม)
+  frequency     HabitFrequency // ความถี่ (ใช้ Enum, เพิ่ม)
+  // description   String? // รายละเอียด (เดิมมี, ทำให้เป็น optional หรือเอาออก)
+  // reminder      String? // การแจ้งเตือน (เดิมมี, ทำให้เป็น optional หรือเอาออก)
+  inChallenge   Boolean   @default(false) // นิสัยนี้เป็นส่วนหนึ่งของ Challenge หรือไม่ (เพิ่ม)
+  
+  daysCompleted String[]  // เก็บวันที่ทำสำเร็จในรูปแบบ YYYY-MM-DD (เพิ่ม)
+  proofImages   Json?     // เก็บ URL รูปภาพหลักฐาน dạng { "YYYY-MM-DD": "url" } (เพิ่ม)
+  
+  // Streak & Gamification Fields (เพิ่ม)
+  currentStreak     Int @default(0)
+  longestStreak     Int @default(0)
+  totalCompletions  Int @default(0)
+  weeklyStreak      Int @default(0)
+  monthlyStreak     Int @default(0)
+  accumulatedDays   Int @default(0)
+  accumulatedWeeks  Int @default(0)
+  accumulatedMonths Int @default(0)
+  level             Int @default(1)
+  xp                Int @default(0)
+
+  goals         Goal[]    // Implicit many-to-many relationship
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+// --------------------
+// Reward (รางวัล)
+// --------------------
+model Reward {
+  id            String   @id @default(uuid())
+  title         String
+  description   String?
+  pointsRequired Int
+  icon          String?
+  isActive      Boolean  @default(true)
+  
+  claimedBy     RewardHistory[] // ดูว่าใครแลกไปแล้วผ่าน RewardHistory
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 // --------------------
@@ -105,9 +154,15 @@ model CommunityPost {
   id          String   @id @default(uuid())
   user        User     @relation(fields: [userId], references: [id])
   userId      String
-  content     String   // เนื้อหา (ภาษาไทย)
+  content     String   @db.Text // Allow longer content
+  // Link to a shared Idea (optional)
+  sourceIdeaId String?  
+  sourceIdea  Idea?    @relation("SharedIdeaPosts", fields: [sourceIdeaId], references: [id], onDelete: SetNull) // onDelete: SetNull means if Idea deleted, post remains but link is gone
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([sourceIdeaId]) // Add index for faster lookups
 }
 
 // --------------------
@@ -167,14 +222,49 @@ model Mentorship {
 // --------------------
 // RewardHistory (ประวัติการได้รับ/ใช้รางวัล)
 // --------------------
+
+enum RewardSource {
+  GOAL
+  CHALLENGE
+  HABIT_COMPLETION
+  LEVEL_UP
+  REDEEM
+  ADMIN_ADJUSTMENT
+}
+
 model RewardHistory {
+  id          String       @id @default(uuid())
+  user        User         @relation(fields: [userId], references: [id])
+  userId      String
+  points      Int          // จำนวนคะแนน (บวกคือได้รับ, ลบคือใช้ไป)
+  source      RewardSource // แหล่งที่มา (ใช้ Enum)
+  sourceId    String?      // ID ของแหล่งที่มา (เช่น ID ของเป้าหมาย, Habit, Challenge, Reward)
+  reward      Reward?      @relation(fields: [rewardId], references: [id]) // Relation ถ้าเป็นการแลกรางวัล
+  rewardId    String?      // ID ของ Reward ที่แลก (ถ้า source เป็น REDEEM)
+  description String       // รายละเอียด (ภาษาไทย)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([rewardId])
+}
+
+// --------------------
+// Idea (ไอเดีย)
+// --------------------
+model Idea {
   id          String   @id @default(uuid())
   user        User     @relation(fields: [userId], references: [id])
   userId      String
-  points      Int      // จำนวนคะแนน (บวกคือได้รับ, ลบคือใช้ไป)
-  source      String   // แหล่งที่มา: 'GOAL', 'CHALLENGE', 'REDEEM'
-  sourceId    String?  // ID ของแหล่งที่มา (เช่น ID ของเป้าหมาย)
-  description String   // รายละเอียด (ภาษาไทย)
+  title       String   
+  description String   @db.Text 
+  tags        String?  
+  paraCategory String?  
+  sharedAt    DateTime?
+  summary     String?  // <-- Add summary field (optional)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  // Relation to CommunityPosts generated from this idea
+  communityPosts CommunityPost[] @relation("SharedIdeaPosts") 
 }

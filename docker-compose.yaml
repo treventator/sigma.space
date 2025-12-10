@@ -17,6 +17,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - app-network
 
   # Backend Service (Node.js/Express)
   backend:
@@ -50,6 +52,8 @@ services:
       SUPER_ADMIN_LAST_NAME: ${SUPER_ADMIN_LAST_NAME}
     ports:
       - "3001:3001"
+    networks:
+      - app-network
 
   # Frontend Service (Next.js)
   frontend:
@@ -64,7 +68,14 @@ services:
       - "3000:3000"
     depends_on:
       - backend
+    networks:
+      - app-network
 
 # Named volume for persistent PostgreSQL data
 volumes:
   db_data:
+
+# Define the network
+networks:
+  app-network:
+    driver: bridge

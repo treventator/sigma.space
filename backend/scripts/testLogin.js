@@ -55,4 +55,49 @@ async function testLogin() {
   }
 }
 
+// ตัวอย่างฟังก์ชันทดสอบการสมัครสมาชิก (mock)
+async function testRegister() {
+  try {
+    const email = 'newuser@example.com';
+    const password = 'TestPassword123!';
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: hashedPassword,
+        verified: false
+      }
+    });
+    console.log('Register success:', user.email);
+    // mock: ส่ง OTP (ไม่ต้องเชื่อม SMTP จริง)
+    console.log('Mock send OTP to:', user.email);
+    // ลบ user หลังทดสอบ
+    await prisma.user.delete({ where: { email } });
+  } catch (error) {
+    if (error.code === 'P2002') {
+      console.log('User already exists');
+    } else {
+      console.error('Test register error:', error);
+    }
+  }
+}
+
+// ตัวอย่างฟังก์ชันทดสอบรีเซ็ตรหัสผ่าน (mock)
+async function testResetPassword() {
+  try {
+    const email = 'admin@example.com';
+    const newPassword = 'ResetPassword123!';
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const user = await prisma.user.update({
+      where: { email },
+      data: { password: hashedPassword }
+    });
+    console.log('Reset password success for:', user.email);
+    // mock: ส่งอีเมลแจ้งเตือน (ไม่ต้องเชื่อม SMTP จริง)
+    console.log('Mock send reset email to:', user.email);
+  } catch (error) {
+    console.error('Test reset password error:', error);
+  }
+}
+
 testLogin(); 

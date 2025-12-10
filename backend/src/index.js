@@ -106,7 +106,7 @@ app.use((req, res, next) => {
 
 // Import routes
 const usersRoutes = require('./routes/users');
-const goalsRoutes = require('./routes/goals');
+const goalsRoutes = require('./routes/goal');
 const habitsRoutes = require('./routes/habits');
 const financeRoutes = require('./routes/finance');
 const communityRoutes = require('./routes/community');
@@ -114,6 +114,8 @@ const resourcesRoutes = require('./routes/resources');
 const challengesRoutes = require('./routes/challenges');
 const mentorshipRoutes = require('./routes/mentorship');
 const dashboardRoutes = require('./routes/dashboard');
+const ideasRoutes = require('./routes/ideas');
+const rewardsRoutes = require('./routes/rewards');
 
 // Register routes
 app.use('/api/users', usersRoutes);
@@ -125,6 +127,8 @@ app.use('/api/resources', resourcesRoutes);
 app.use('/api/challenges', challengesRoutes);
 app.use('/api/mentorship', mentorshipRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/ideas', ideasRoutes);
+app.use('/api/rewards', rewardsRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -143,7 +147,7 @@ const PORT = process.env.PORT || 3001;
 // Start the server and create super admin
 const server = app.listen(PORT, '0.0.0.0', async () => {
   console.log(`Sigma Nation SaaS backend running on port ${PORT}`);
-  
+
   // Create super admin on startup
   try {
     await createSuperAdmin();

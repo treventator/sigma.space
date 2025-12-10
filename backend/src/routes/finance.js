@@ -1,16 +1,17 @@
 const express = require('express');
 const router = express.Router();
 const financeController = require('../controllers/financeController');
+const { authenticate } = require('../middlewares/auth');
 
 // สร้างบันทึกการเงินใหม่
-router.post('/', financeController.createFinance);
+router.post('/', authenticate, financeController.createFinance);
 // ดูบันทึกการเงินทั้งหมด
-router.get('/', financeController.getFinances);
+router.get('/', authenticate, financeController.getFinances);
 // ดูบันทึกการเงินเดียว
-router.get('/:financeId', financeController.getFinanceById);
+router.get('/:financeId', authenticate, financeController.getFinanceById);
 // แก้ไขบันทึกการเงิน
-router.put('/:financeId', financeController.updateFinance);
+router.put('/:financeId', authenticate, financeController.updateFinance);
 // ลบบันทึกการเงิน
-router.delete('/:financeId', financeController.deleteFinance);
+router.delete('/:financeId', authenticate, financeController.deleteFinance);
 
 module.exports = router;

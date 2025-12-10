@@ -1,20 +1,34 @@
 const express = require('express');
 const router = express.Router();
-const habitsController = require('../controllers/habitsController');
+const {
+  createHabit,
+  getHabits,
+  getHabitById,
+  updateHabit,
+  deleteHabit,
+  toggleHabitCompletion,
+  getCompatibleGoals
+} = require('../controllers/habitsController');
+const { authenticate } = require('../middlewares/auth');
 
-// สร้างนิสัยใหม่
-router.post('/', habitsController.createHabit);
-// ดูนิสัยทั้งหมด
-router.get('/', habitsController.getHabits);
-// ดูนิสัยเดียว
-router.get('/:habitId', habitsController.getHabitById);
-// แก้ไขนิสัย
-router.put('/:habitId', habitsController.updateHabit);
-// ลบนิสัย
-router.delete('/:habitId', habitsController.deleteHabit);
-// อัปเดต streak
-router.post('/:habitId/streak', habitsController.updateStreak);
-// ตั้งเตือนนิสัย
-router.post('/:habitId/reminder', habitsController.setReminder);
+// Route to get compatible goals for a habit type
+router.get('/compatible-goals', authenticate, getCompatibleGoals);
+
+// Routes for /api/habits
+router.route('/')
+  .post(authenticate, createHabit)
+  .get(authenticate, getHabits);
+
+router.route('/:habitId')
+  .get(authenticate, getHabitById)
+  .put(authenticate, updateHabit)
+  .delete(authenticate, deleteHabit);
+
+// New route for toggling completion
+router.post('/:habitId/toggle_completion', authenticate, toggleHabitCompletion);
+
+// Deprecated or future routes (keep commented or remove)
+// router.put('/:habitId/streak', protect, updateStreak);
+// router.post('/:habitId/reminder', protect, setReminder);
 
 module.exports = router;
